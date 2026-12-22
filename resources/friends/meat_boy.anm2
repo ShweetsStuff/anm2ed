@@ -3,7 +3,7 @@
     <Info CreatedBy="robot" CreatedOn="05/21/2026 11:07:19 PM" Fps="30" Version="0"/>
     <Content>
         <Spritesheets>
-            <Spritesheet Id="0" Path="meatboy.png">
+            <Spritesheet Id="0" Path="meat_boy.png">
                 <Region Id="0" Name="Head" XCrop="1" YCrop="1" Width="41" Height="33" Origin="Center"/>
                 <Region Id="1" Name="Arms" XCrop="1" YCrop="36" Width="24" Height="12" Origin="Center"/>
                 <Region Id="2" Name="Legs" XCrop="27" YCrop="36" Width="31" Height="9" Origin="Center"/>

@@ -69,10 +69,9 @@ static uint64_t document_tab_id_next()
 
 static std::filesystem::path shader_absolute_path_get(Document& document, const std::filesystem::path& path)
 {
-    auto loadPath = path_backslash_handle(path);
-    if (loadPath.empty() || loadPath.is_absolute())
-        return loadPath;
-    return document.directory_get() / loadPath;
+    if (path.empty() || path.is_absolute())
+        return path;
+    return document.directory_get() / path;
 }
 
 static void shader_status_append(const ShaderCompileResult& result, std::string* status)
@@ -1182,17 +1181,16 @@ void Document::spritesheets_add(const std::vector<std::filesystem::path>& paths)
     std::vector<std::pair<std::filesystem::path, Image>> loaded;
     for (auto& path : paths)
     {
-        auto storagePath = path_backslash_handle(path);
         std::optional<WorkingDirectory> workingDirectory;
-        if (!storagePath.is_absolute())
+        if (!path.is_absolute())
             workingDirectory.emplace(directory);
-        auto texture = Image(path_case_insensitive_find(storagePath));
+        auto texture = Image(path_case_insensitive_find(path));
         if (!texture.is_valid())
         {
             toast_log(Level::ERROR, TOAST_SPRITESHEET_INIT_FAILED, path_to_utf8(path));
             continue;
         }
-        loaded.emplace_back(path_backslash_replace(path_make_relative(storagePath, directory)), std::move(texture));
+        loaded.emplace_back(path_backslash_replace(path_make_relative(path, directory)), std::move(texture));
     }
     if (loaded.empty())
         return;
@@ -1229,7 +1227,7 @@ void Document::sounds_add(const std::vector<std::filesystem::path>& paths)
             continue;
         auto& element = items.emplace_back(
             Sound{.id = item_next_id_get(items),
-                  .path = path_backslash_replace(path_make_relative(path_backslash_handle(path), directory_get()))});
+                  .path = path_backslash_replace(path_make_relative(path, directory_get()))});
         WorkingDirectory workingDirectory(directory_get());
         sound_set(element.id, AudioData(path_case_insensitive_find(element.path)));
         soundPaths[element.id] = element.path;
@@ -1251,7 +1249,7 @@ void Document::libraries_add(const std::vector<std::filesystem::path>& paths)
             {
                 auto& library = libraries.emplace_back(Library{
                     .id = item_next_id_get(libraries),
-                    .path = path_backslash_replace(path_make_relative(path_backslash_handle(path), directory_get()))});
+                    .path = path_backslash_replace(path_make_relative(path, directory_get()))});
                 added.insert(library.id);
             }
     });

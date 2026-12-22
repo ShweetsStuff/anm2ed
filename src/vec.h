@@ -415,15 +415,15 @@ inline Mat4 mat4_rotate(Mat4 m, float angle)
     return m;
 }
 
-constexpr Mat4 mat4_ortho(float left, float right, float bottom, float top, float near, float far)
+constexpr Mat4 mat4_ortho(float left, float right, float bottom, float top, float nearPlane, float farPlane)
 {
     Mat4 result(1.0f);
     result[0][0] = 2 / (right - left);
     result[1][1] = 2 / (top - bottom);
-    result[2][2] = -2 / (far - near);
+    result[2][2] = -2 / (farPlane - nearPlane);
     result[3][0] = -(right + left) / (right - left);
     result[3][1] = -(top + bottom) / (top - bottom);
-    result[3][2] = -(far + near) / (far - near);
+    result[3][2] = -(farPlane + nearPlane) / (farPlane - nearPlane);
     return result;
 }
 

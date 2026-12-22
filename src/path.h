@@ -16,5 +16,4 @@ bool is_path_extension(const std::filesystem::path&, const std::string&);
 
 bool path_ensure_directory(const std::filesystem::path&);
 
-std::filesystem::path path_backslash_handle(const std::filesystem::path&);
 std::filesystem::path path_case_insensitive_find(const std::filesystem::path&);

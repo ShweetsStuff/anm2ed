@@ -41,14 +41,20 @@ After cloning and entering the repository directory, initialize the submodules:
 git submodule update --init --recursive
 ```
 
-### Windows
-Visual Studio is recommended.
-
-### Linux
+### Linux, or Windows with MSYS2's MinGW-w64
 
 ```sh
-cmake -B build -DCMAKE_BUILD_TYPE=Release
+cmake -B build
 cmake --build build -j
+```
+
+### Windows, from Linux
+With MinGW-w64 (and Wine, to run the tests):
+
+```sh
+cmake -B build-windows -DCMAKE_TOOLCHAIN_FILE=mingw.cmake
+cmake --build build-windows -j
+ctest --test-dir build-windows
 ```
 
 ### Tests

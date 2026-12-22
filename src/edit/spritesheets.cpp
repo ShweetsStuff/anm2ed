@@ -2,7 +2,9 @@
 
 #include <algorithm>
 #include <format>
+#include <functional>
 #include <limits>
+#include <tuple>
 #include <unordered_map>
 
 #include "model/frames.h"
@@ -64,7 +66,7 @@ std::optional<Image> spritesheet_pack(Model& model, int id, const Image& sheet, 
 {
     struct PackItem
     {
-        int regionId = -1;
+        int index = -1;
         IVec2 source{};
         IVec2 size{};
     };
@@ -75,17 +77,16 @@ std::optional<Image> spritesheet_pack(Model& model, int id, const Image& sheet, 
 
     padding = std::max(0, padding);
     std::vector<PackItem> items;
-    for (auto& region : spritesheet->regions)
+    for (int i = 0; i < (int)spritesheet->regions.size(); ++i)
     {
+        auto& region = spritesheet->regions[i];
         auto minPoint = IVec2(vec_min(region.crop, region.crop + region.size));
         auto maxPoint = IVec2(vec_max(region.crop, region.crop + region.size));
-        items.push_back({region.id, minPoint, vec_max(maxPoint - minPoint, IVec2(1))});
+        items.push_back({i, minPoint, vec_max(maxPoint - minPoint, IVec2(1))});
     }
 
-    std::sort(items.begin(), items.end(), [](const PackItem& a, const PackItem& b) {
-        auto areaA = a.size.x * a.size.y;
-        auto areaB = b.size.x * b.size.y;
-        return areaA != areaB ? areaA > areaB : a.regionId < b.regionId;
+    std::ranges::stable_sort(items, std::greater{}, [](const PackItem& item) {
+        return std::tuple(item.size.x * item.size.y, item.size.y, item.size.x);
     });
 
     std::vector<IVec2> sizes{};
@@ -100,10 +101,8 @@ std::optional<Image> spritesheet_pack(Model& model, int id, const Image& sheet, 
     std::vector<ImagePart> parts;
     for (int i = 0; i < (int)items.size(); ++i)
         parts.push_back({&sheet, items[i].source, items[i].size, positions[i] + padding});
-    for (auto& region : spritesheet->regions)
-        for (int i = 0; i < (int)items.size(); ++i)
-            if (items[i].regionId == region.id)
-                region.crop = parts[i].destination;
+    for (int i = 0; i < (int)items.size(); ++i)
+        spritesheet->regions[items[i].index].crop = parts[i].destination;
     return Image::compose(parts, packedSize, sheet.is_vector());
 }
 

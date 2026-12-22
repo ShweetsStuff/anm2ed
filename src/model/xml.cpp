@@ -594,7 +594,7 @@ struct XmlReader
         else if constexpr (std::is_same_v<T, std::filesystem::path>)
         {
             if (auto text = attribute_get(element, name))
-                value = path_from_utf8(text);
+                value = path_backslash_replace(path_from_utf8(text));
         }
         else
             value = string_get(element, name, value);
@@ -689,7 +689,7 @@ struct XmlWriter
         if constexpr (std::is_same_v<T, std::filesystem::path>)
         {
             if (isWritten && !value.empty())
-                sink.attribute(name, path_to_utf8(value));
+                sink.attribute(name, path_to_utf8(path_backslash_replace(value)));
         }
         else if (isWritten)
             sink.attribute(name, value);
@@ -1918,12 +1918,7 @@ template <class Item> std::vector<Item> items_from_string(const std::string& tex
     auto tag = tag_get(ITEM_TYPE<Item>);
     std::vector<Item> items;
     for (auto element : document.children(tag))
-    {
-        auto item = element_read<Item>(element);
-        if constexpr (requires { item.path; })
-            item.path = path_backslash_handle(item.path);
-        items.push_back(std::move(item));
-    }
+        items.push_back(element_read<Item>(element));
     if (items.empty() && errorString)
         *errorString = std::format("No valid {}(s).", tag);
     return items;

@@ -177,7 +177,7 @@ struct JsonWriter
     }
     void value(const std::filesystem::path& value)
     {
-        this->value(path_to_utf8(value));
+        this->value(path_to_utf8(path_backslash_replace(value)));
     }
 
     void value(std::string_view value)
@@ -340,7 +340,7 @@ static std::string_view value_read(dom::element element, std::filesystem::path& 
     std::string read;
     auto expected = value_read(element, read);
     if (expected.empty())
-        value = path_from_utf8(read);
+        value = path_backslash_replace(path_from_utf8(read));
     return expected;
 }
 

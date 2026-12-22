@@ -9,6 +9,7 @@
 #include <fstream>
 
 #include "audio.h"
+#include "common.h"
 #include "file.h"
 #include "settings.h"
 #include "canvas.h"
@@ -18,8 +19,8 @@
 #include "instance.h"
 #include "render.h"
 
-const std::filesystem::path RENDER_TEST_DIR = std::filesystem::path(ANM2ED_TEST_DIR) / "render";
-const std::filesystem::path GOLDEN_DIR = RENDER_TEST_DIR / "golden";
+const std::filesystem::path RENDER_TEST_DIR = TEST_DIR / "render";
+const std::filesystem::path RENDER_GOLDEN_DIR = RENDER_TEST_DIR / "golden";
 const std::filesystem::path OUTPUT_DIR = ANM2ED_RENDER_DIR;
 constexpr int CHANNEL_TOLERANCE = 8;
 constexpr double MISMATCH_RATIO_MAX = 0.01;
@@ -30,7 +31,7 @@ constexpr Vec4 BACKGROUND = {0.2f, 0.2f, 0.2f, 1.0f};
 static void golden_image_check(const std::string& name)
 {
     auto actualPath = OUTPUT_DIR / name;
-    auto goldenPath = GOLDEN_DIR / name;
+    auto goldenPath = RENDER_GOLDEN_DIR / name;
     INFO("render: ", actualPath.string());
     if (std::getenv("ANM2ED_UPDATE_GOLDEN"))
     {
@@ -267,11 +268,7 @@ TEST_CASE("a Rebirth save flattens animation layers for the game")
     std::filesystem::copy_file(RENDER_TEST_DIR / "nested.anm2", directory / "nested.anm2");
     for (auto name : {"spin.anm2", "sheet.png"})
         std::filesystem::copy_file(RENDER_TEST_DIR / name, directory / "library" / name);
-    auto text = std::string{};
-    {
-        std::ifstream file(directory / "nested.anm2");
-        text.assign(std::istreambuf_iterator<char>(file), {});
-    }
+    auto text = file_load(directory / "nested.anm2");
     text.replace(text.find("Path=\"spin.anm2\""), std::string("Path=\"spin.anm2\"").size(),
                  "Path=\"library/spin.anm2\"");
     std::ofstream(directory / "nested.anm2") << text;
@@ -279,8 +276,7 @@ TEST_CASE("a Rebirth save flattens animation layers for the game")
     Document document(directory / "nested.anm2");
     REQUIRE(document.is_valid());
     REQUIRE(document.save(directory / "rebirth.anm2"));
-    std::ifstream file(directory / "rebirth.anm2");
-    std::string saved(std::istreambuf_iterator<char>(file), {});
+    auto saved = file_load(directory / "rebirth.anm2");
     auto game = saved.substr(0, saved.find("<SourceDocument"));
     CHECK(game.find("Name=\"spin/red\"") != std::string::npos);
     CHECK(game.find("Path=\"library/sheet.png\"") != std::string::npos);
@@ -316,11 +312,7 @@ TEST_CASE("the game's copy bakes skew and blur into a spritesheet that draws the
     REQUIRE(document.is_valid());
     REQUIRE(document.save(directory / "saved.anm2"));
     CHECK(std::filesystem::exists(directory / "saved.baked.png"));
-    std::string saved;
-    {
-        std::ifstream file(directory / "saved.anm2");
-        saved.assign(std::istreambuf_iterator<char>(file), {});
-    }
+    auto saved = file_load(directory / "saved.anm2");
     auto game = saved.substr(0, saved.find("    <SourceDocument")) + "</AnimatedActor>\n";
     CHECK(game.find("SkewX") == std::string::npos);
     CHECK(game.find("Blur") == std::string::npos);
@@ -364,8 +356,7 @@ TEST_CASE("the game's copy bakes skew and blur into a spritesheet that draws the
     document.model.info.isIsaacIgnored = true;
     REQUIRE(document.save(directory / "ignored.anm2"));
     CHECK_FALSE(std::filesystem::exists(directory / "ignored.baked.png"));
-    std::ifstream ignored(directory / "ignored.anm2");
-    CHECK(std::string(std::istreambuf_iterator<char>(ignored), {}).find("(baked)") == std::string::npos);
+    CHECK(file_load(directory / "ignored.anm2").find("(baked)") == std::string::npos);
     if (!std::getenv("ANM2ED_KEEP"))
         std::filesystem::remove_all(directory);
 }

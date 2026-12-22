@@ -1,5 +1,7 @@
 cmake_minimum_required(VERSION 3.27)
-project(anm2ed LANGUAGES C CXX)
+# The version stamped into the program, which release.sh sets from the release's tag.
+set(ANM2ED_VERSION 0.0.0 CACHE STRING "Version, as MAJOR.MINOR.PATCH")
+project(anm2ed VERSION ${ANM2ED_VERSION} LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -12,16 +14,13 @@ if(NOT CMAKE_BUILD_TYPE STREQUAL "Debug")
     set(CMAKE_BUILD_TYPE Release)
 endif()
 
-# Linux release builds: -O2, unused code and data dropped, and the symbols stripped.
+# Release builds: -O2, unused code and data dropped, and the symbols stripped.
 # Link-time optimization is left off: it made the binary bigger and every relink take seconds longer.
-if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
-    add_compile_options("$<$<CONFIG:Release>:-O2;-ffunction-sections;-fdata-sections>")
-    add_link_options("$<$<CONFIG:Release>:-Wl,--gc-sections;-s>")
-endif()
-
-if(MSVC)
-    set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreadedDLL")
-    add_compile_options("$<$<COMPILE_LANGUAGE:CXX>:/std:c++latest>" /EHsc)
+# The C++ runtime is linked in, so the executable runs beside an older one (and MinGW's needs no DLLs beside it).
+add_compile_options("$<$<CONFIG:Release>:-O2;-ffunction-sections;-fdata-sections>")
+add_link_options("$<$<CONFIG:Release>:-Wl,--gc-sections;-s;-static-libstdc++;-static-libgcc>")
+if(MINGW)
+    add_link_options(-static)
 endif()
 
 # SDL: static, with only video (OpenGL), audio, events, clipboard and file dialogs.
@@ -73,26 +72,25 @@ add_library(anm2ed_app STATIC ${APP_SOURCES} external/stb/stb_vorbis.c external/
             external/imgui/backends/imgui_impl_opengl3.cpp)
 if(WIN32)
     set(PLATFORM_LIBRARIES opengl32 ws2_32 bcrypt imm32 version winmm shell32 ole32 advapi32 gdi32 user32 setupapi
-        $<$<BOOL:${MSVC}>:legacy_stdio_definitions>)
+        stdc++exp)
 else()
     set(PLATFORM_LIBRARIES GL)
 endif()
 target_link_libraries(anm2ed_app PUBLIC anm2ed_core SDL3::SDL3-static ${PLATFORM_LIBRARIES})
 
-add_executable(anm2ed src/main.cpp $<$<BOOL:${WIN32}>:anm2ed.rc>)
+# Only the CLI and the Windows resource see the version, so changing it rebuilds them alone.
+set_source_files_properties(src/cli.cpp PROPERTIES COMPILE_DEFINITIONS ANM2ED_VERSION="${PROJECT_VERSION}")
+configure_file(anm2ed.rc.in ${CMAKE_BINARY_DIR}/anm2ed.rc)
+add_executable(anm2ed src/main.cpp $<$<BOOL:${WIN32}>:${CMAKE_BINARY_DIR}/anm2ed.rc>)
 target_link_libraries(anm2ed PRIVATE anm2ed_app)
 set_target_properties(anm2ed PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
-if(MSVC)
-    target_link_options(anm2ed PRIVATE /STACK:0xffffff $<$<CONFIG:Release>:/SUBSYSTEM:WINDOWS>)
-elseif(WIN32)
+if(WIN32)
     target_link_options(anm2ed PRIVATE $<$<CONFIG:Release>:-mwindows>)
 endif()
 
-if(NOT MSVC)
-    foreach(TARGET anm2ed_core anm2ed_app anm2ed)
-        target_compile_options(${TARGET} PRIVATE -Wall -Wextra -Wpedantic -Wno-missing-field-initializers)
-    endforeach()
-endif()
+foreach(TARGET anm2ed_core anm2ed_app anm2ed)
+    target_compile_options(${TARGET} PRIVATE -Wall -Wextra -Wpedantic -Wno-missing-field-initializers)
+endforeach()
 
 option(ANM2ED_TESTS "Build the tests" ON)
 if(ANM2ED_TESTS)

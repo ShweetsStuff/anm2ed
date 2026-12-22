@@ -2,7 +2,7 @@
     <Info CreatedBy="fixture" CreatedOn="01/01/2026 12:00:00 PM" Fps="30" Version="2"/>
     <Content>
         <Spritesheets>
-            <Spritesheet Id="0" Path="gfx\characters\costumes\body.png"/>
+            <Spritesheet Id="0" Path="gfx/characters/costumes/body.png"/>
             <Spritesheet Id="1" Path="ünïcödé/スプライト.png"/>
             <Spritesheet Id="2" Path="../up one/space name.png"/>
             <Spritesheet Id="3"/>
@@ -15,7 +15,7 @@
             <Event Id="0" Name="événement"/>
         </Events>
         <Sounds>
-            <Sound Id="0" Path="sfx\boom.wav"/>
+            <Sound Id="0" Path="sfx/boom.wav"/>
             <Sound Id="1" Path="音/鳴る.ogg"/>
         </Sounds>
     </Content>

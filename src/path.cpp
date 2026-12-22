@@ -130,24 +130,13 @@ std::filesystem::path path_make_relative(const std::filesystem::path& path, cons
     return path;
 }
 
-std::filesystem::path path_backslash_handle(const std::filesystem::path& path)
-{
-    auto newPath = path;
-    if (is_path_exist(newPath))
-        return newPath;
-
-    newPath = path_backslash_replace(newPath);
-    return newPath;
-}
-
 std::filesystem::path path_case_insensitive_find(const std::filesystem::path& path)
 {
-    auto handledPath = path_backslash_handle(path);
-    if (is_path_exist(handledPath))
-        return handledPath;
+    if (is_path_exist(path))
+        return path;
 
-    auto resolvedPath = handledPath.root_path();
-    for (auto& part : handledPath.relative_path())
+    auto resolvedPath = path.root_path();
+    for (auto& part : path.relative_path())
     {
         auto candidate = resolvedPath / part;
         if (is_path_exist(candidate))
@@ -180,9 +169,9 @@ std::filesystem::path path_case_insensitive_find(const std::filesystem::path& pa
     if (is_path_exist(resolvedPath))
         return resolvedPath;
 
-    auto lowerPath = path_to_lower(handledPath);
+    auto lowerPath = path_to_lower(path);
     if (is_path_exist(lowerPath))
         return lowerPath;
 
-    return handledPath;
+    return path;
 }

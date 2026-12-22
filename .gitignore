@@ -1,13 +1,7 @@
 build/
-concept/
+build-windows/
 release/
-packed/
-vcpkg_installed/
-out/
 workshop/resources
-cmake-build-debug/
-.vs/
-.idea/
 .codex
 compile_commands.json
 AGENTS.md

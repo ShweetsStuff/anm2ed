@@ -4,8 +4,16 @@
 #include <cmath>
 #include <cstdint>
 #include <limits>
+#include <utility>
 
 constexpr int WIDTH_CANDIDATES_MAX = 512;
+constexpr double ORDERED_AREA_TOLERANCE = 1.05;
+
+enum class PackMode
+{
+    ORDERED,
+    TIGHT
+};
 
 struct Rect
 {
@@ -70,32 +78,33 @@ static void free_rects_prune(std::vector<Rect>& freeRects)
     }
 }
 
-static bool rect_insert(std::vector<Rect>& freeRects, IVec2 size, Rect& result)
+// ORDERED places at the topmost, then leftmost, spot that fits.
+// Same-sized rects inserted in sequence therefore land in reading order.
+// TIGHT places in the spot that leaves the least leftover space.
+static bool rect_insert(std::vector<Rect>& freeRects, IVec2 size, PackMode mode, Rect& result)
 {
-    int bestShort = std::numeric_limits<int>::max();
-    int bestLong = std::numeric_limits<int>::max();
-    bool isFound = false;
+    constexpr auto SCORE_NONE = std::pair(std::numeric_limits<int>::max(), std::numeric_limits<int>::max());
+    auto bestScore = SCORE_NONE;
     for (auto& free : freeRects)
     {
         if (size.x > free.w || size.y > free.h)
             continue;
-        int shortSide = std::min(free.w - size.x, free.h - size.y);
-        int longSide = std::max(free.w - size.x, free.h - size.y);
-        if (shortSide > bestShort || (shortSide == bestShort && longSide >= bestLong))
+        auto gap = IVec2(free.w, free.h) - size;
+        auto score = mode == PackMode::ORDERED ? std::pair(free.y, free.x)
+                                               : std::pair(std::min(gap.x, gap.y), std::max(gap.x, gap.y));
+        if (score >= bestScore)
             continue;
-        bestShort = shortSide;
-        bestLong = longSide;
+        bestScore = score;
         result = {free.x, free.y, size.x, size.y};
-        isFound = true;
     }
-    if (!isFound)
+    if (bestScore == SCORE_NONE)
         return false;
     free_rects_split(freeRects, result);
     free_rects_prune(freeRects);
     return true;
 }
 
-bool rects_pack(const std::vector<IVec2>& sizes, IVec2& packedSize, std::vector<IVec2>& positions)
+static bool rects_pack(const std::vector<IVec2>& sizes, PackMode mode, IVec2& packedSize, std::vector<IVec2>& positions)
 {
     if (sizes.empty())
         return false;
@@ -131,7 +140,7 @@ bool rects_pack(const std::vector<IVec2>& sizes, IVec2& packedSize, std::vector<
             for (int i = 0; i < (int)sizes.size() && isValid; ++i)
             {
                 Rect rect = {};
-                isValid = rect_insert(freeRects, sizes[i], rect);
+                isValid = rect_insert(freeRects, sizes[i], mode, rect);
                 candidate[i] = {rect.x, rect.y};
                 used = vec_max(used, IVec2(rect.x + rect.w, rect.y + rect.h));
             }
@@ -152,4 +161,21 @@ bool rects_pack(const std::vector<IVec2>& sizes, IVec2& packedSize, std::vector<
     }
 
     return bestArea != std::numeric_limits<int>::max();
+}
+
+// Keeps the ordered layout unless the tight one is smaller by more than the tolerance.
+bool rects_pack(const std::vector<IVec2>& sizes, IVec2& packedSize, std::vector<IVec2>& positions)
+{
+    IVec2 tightSize{};
+    std::vector<IVec2> tightPositions{};
+    auto isOrdered = rects_pack(sizes, PackMode::ORDERED, packedSize, positions);
+    auto isTight = rects_pack(sizes, PackMode::TIGHT, tightSize, tightPositions);
+
+    if (isTight && (!isOrdered || (double)tightSize.x * tightSize.y * ORDERED_AREA_TOLERANCE <
+                                      (double)packedSize.x * packedSize.y))
+    {
+        packedSize = tightSize;
+        positions = std::move(tightPositions);
+    }
+    return isOrdered || isTight;
 }

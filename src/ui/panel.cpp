@@ -501,7 +501,7 @@ void tooltip_image_draw(const CardImage& image, const std::function<void()>& inf
 
 std::filesystem::path asset_path_get(Document& document, const std::filesystem::path& path)
 {
-    return path_backslash_replace(path_make_relative(path_backslash_handle(path), document.directory_get()));
+    return path_backslash_replace(path_make_relative(path, document.directory_get()));
 }
 
 // Shows a resource's file selected in the file manager (or the nearest folder there is, when it's missing).

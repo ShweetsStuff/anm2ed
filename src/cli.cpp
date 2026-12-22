@@ -22,6 +22,7 @@
 constexpr const char* USAGE = R"(usage: anm2ed <command> <file.anm2> [options]
 
 commands:
+  version               the editor's version
   info                  animations, items, spritesheets and Isaac compatibility, as text
   frame                 one frame as a PNG                       (--out, --time)
   convert               the document as --format, to --out (default: the file itself)
@@ -328,7 +329,7 @@ static int convert_run(const Arguments& arguments)
     return 1;
 }
 
-constexpr std::string_view COMMANDS[] = {"info", "frame", "render", "convert"};
+constexpr std::string_view COMMANDS[] = {"version", "info", "frame", "render", "convert"};
 
 bool is_cli(int argc, const char** argv)
 {
@@ -337,6 +338,11 @@ bool is_cli(int argc, const char** argv)
 
 int cli_run(int argc, const char** argv)
 {
+    if (std::string_view(argv[1]) == "version")
+    {
+        std::println("{}", ANM2ED_VERSION);
+        return 0;
+    }
     auto arguments = arguments_get(argc, argv);
     if (!arguments)
     {
