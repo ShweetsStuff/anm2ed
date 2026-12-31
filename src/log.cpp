@@ -31,11 +31,6 @@ static void sessions_prune(const std::filesystem::path& directory)
         std::filesystem::remove(paths[i], ec);
 }
 
-std::filesystem::path Logger::path()
-{
-    return logPath;
-}
-
 void Logger::session_open(const std::filesystem::path& preferences)
 {
     auto directory = preferences / "logs";
@@ -43,7 +38,7 @@ void Logger::session_open(const std::filesystem::path& preferences)
     std::filesystem::create_directories(directory, ec);
     sessions_prune(directory);
     auto name = std::format("anm2ed_{}_{}.log", timestamp_get("%Y-%m-%d_%H-%M-%S"), (int)getpid());
-    logPath = directory / path_from_utf8(name);
+    auto logPath = directory / path_from_utf8(name);
 #ifdef _WIN32
     file = _wfopen(logPath.c_str(), L"ab");
 #else
@@ -52,15 +47,22 @@ void Logger::session_open(const std::filesystem::path& preferences)
     info(std::format("Initializing {}", localize.get(LABEL_APPLICATION_NAME, ENGLISH)));
 }
 
+// A failed write is dropped. A Windows app opened without a console has no stdout, and println throws there.
 void Logger::write(Level level, const std::string& message)
 {
-    auto line = std::format("{} {} {}", LEVEL_STRINGS[level], timestamp_get("(%d-%B-%Y %I:%M:%S)"), message);
+    auto line = std::format("{} {} {}\n", LEVEL_STRINGS[level], timestamp_get("(%d-%B-%Y %I:%M:%S)"), message);
     std::lock_guard lock(mutex);
-    std::println("{}", line);
-    if (!file)
-        return;
-    std::println(file, "{}", line);
-    std::fflush(file);
+    if (file)
+    {
+        std::fputs(line.c_str(), file);
+        std::fflush(file);
+    }
+    try
+    {
+        std::print("{}", line);
+    }
+    catch (const std::exception&)
+    {}
 }
 
 void Logger::info(const std::string& message)

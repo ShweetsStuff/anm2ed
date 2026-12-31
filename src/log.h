@@ -45,12 +45,10 @@ constexpr std::string_view LEVEL_STRINGS[] = {
 // The last SESSION_LIMIT sessions' files are kept.
 class Logger
 {
-    std::filesystem::path logPath;
     std::FILE* file = nullptr;
     std::mutex mutex;
 
 public:
-    std::filesystem::path path();
     void session_open(const std::filesystem::path&);
     void write(Level, const std::string&);
     void info(const std::string&);

@@ -4,6 +4,11 @@ Notes for the next release go under "Unreleased". `release.sh` moves them under 
 
 ## Unreleased
 
+### Fixes
+
+* Fixed GIF, WebM, OGV and MP4 renders always failing on Windows.
+* Fixed the editor closing by itself on Windows after a while, often during a render.
+
 ## 3.1.0 (2026-12-22)
 
 ### Features

@@ -144,9 +144,10 @@ bool animation_render(const std::filesystem::path& ffmpegPath, const std::filesy
         }
     }
 
-    // FFmpeg's warnings and errors go to the end of the log.
-    if (auto logPath = logger.path(); !logPath.empty())
-        command += std::format(" 2>> \"{}\"", path_to_utf8(logPath));
+    // FFmpeg's warnings and errors go to a file beside the frames, then into the log.
+    // Windows won't let the shell write to the log itself while it is open here.
+    auto messagesPath = temporaryDirectory / "ffmpeg.log";
+    command += std::format(" 2> \"{}\"", path_to_utf8(messagesPath));
 #if _WIN32
     command = "\"" + command + "\"";
 #endif
@@ -166,6 +167,8 @@ bool animation_render(const std::filesystem::path& ffmpegPath, const std::filesy
     }
 
     auto ffmpegExitCode = process.close();
+    if (std::string messages; file_text_load(messagesPath, &messages) && !messages.empty())
+        logger.warning(std::format("FFmpeg: {}", messages));
     if (ffmpegExitCode != 0)
     {
         logger.error(std::format("FFmpeg exited with code {} while exporting {}", ffmpegExitCode, pathString));
