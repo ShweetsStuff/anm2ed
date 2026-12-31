@@ -4,6 +4,8 @@ Notes for the next release go under "Unreleased". `release.sh` moves them under 
 
 ## Unreleased
 
+## 3.2.0 (2026-12-30)
+
 ### Fixes
 
 * Fixed GIF, WebM, OGV and MP4 renders always failing on Windows.
